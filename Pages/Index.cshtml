@@ -1,0 +1,124 @@
+@page
+@model IndexModel
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PCHC Return ICL Viewer</title>
+  <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>PCHC Return ICL Viewer</h1>
+      <p class="muted">Upload a Return ICL from PCHC, generate the Return Check Report, and view images (if available).</p>
+    </header>
+
+    <section class="card">
+      <h2>1) Upload ICL</h2>
+      <form method="post" enctype="multipart/form-data">
+        <div class="row">
+          <input type="file" name="iclFile" accept=".icl,.ICL" required />
+          <button type="submit">Process</button>
+        </div>
+        <p class="muted small">Max 100MB. Only parses Return items (Type 31/32/33) and related images (Type 50/52).</p>
+      </form>
+
+      @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+      {
+        <div class="alert">@Model.ErrorMessage</div>
+      }
+    </section>
+
+    @if (Model.Result != null)
+    {
+      <section class="card">
+        <div class="row space-between">
+          <h2>2) Return Check Report</h2>
+          <div class="row">
+            <a class="button" href="@Url.Page("/Index", "DownloadCsv", new { token = Model.Token })">Download CSV</a>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div><strong>Token:</strong> @Model.Token</div>
+          <div><strong>Return Items:</strong> @Model.Result.Rows.Count</div>
+          <div><strong>Images:</strong> @Model.Result.Images.Count</div>
+          <div><strong>Length Prefix Endian:</strong> @Model.Result.LengthPrefixEndian</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>DIN</th>
+                <th>Serial</th>
+                <th>BRSTN</th>
+                <th>Account</th>
+                <th>TC</th>
+                <th>Amount</th>
+                <th>BOFD-BRSTN</th>
+                <th>Credit Account</th>
+                <th>BIN</th>
+                <th>Reason Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var r in Model.Result.Rows)
+              {
+                <tr>
+                  <td>@r.DIN</td>
+                  <td>@r.Serial</td>
+                  <td>@r.BRSTN</td>
+                  <td>@r.Account</td>
+                  <td>@r.TC</td>
+                  <td>@r.Amount</td>
+                  <td>@r.BOFDBRSTN</td>
+                  <td>@r.CreditAccount</td>
+                  <td>@r.BIN</td>
+                  <td>@r.ReasonCode</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <details class="details">
+          <summary>Mapping used (click to expand)</summary>
+          <pre class="code">@Model.Result.MappingNotes</pre>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>3) Check Images (if available)</h2>
+        @if (Model.Result.Images.Count == 0)
+        {
+          <p class="muted">No images were extracted for this return file.</p>
+        }
+        else
+        {
+          <div class="gallery">
+            @foreach (var img in Model.Result.Images)
+            {
+              <figure class="thumb">
+                <a href="@img.Url" target="_blank" rel="noopener noreferrer">
+                  <img src="@img.Url" alt="@img.FileName" />
+                </a>
+                <figcaption>
+                  <div class="small"><strong>@img.Side</strong> · fmt @img.FormatIndicator · comp @img.Compression</div>
+                  <div class="small muted">@img.FileName</div>
+                </figcaption>
+              </figure>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <footer class="muted small">
+      Built for PCHC Return ICL parsing (Types 31/32/33 + 50/52). Deployable to Render.
+    </footer>
+  </div>
+</body>
+</html>
